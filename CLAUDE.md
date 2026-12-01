@@ -199,6 +199,18 @@ above, should be rare. It is not needed for Opus/Sonnet/Haiku work.
   `.sonarlint/connectedMode.json`; (3) neither exists → call
   `search_my_sonarqube_projects` with a query derived from the repo name. Resolve once per session
   and reuse it rather than re-resolving on every tool call.
+- **Deleting a leftover SonarQube branch analysis** (verified 2026-11-19, RP-5045): a local run with
+  `-Dsonar.branch.name=...` (the safe way to run Sonar from a worktree, since a bare `mvn sonar:sonar`
+  would overwrite master's analysis) leaves a branch entry on the shared server. The user's account
+  can delete it through the web API with the same `SONARQUBE_CLI_TOKEN`; the `mcp__sonarqube__*` tools
+  have no delete, and removal does **not** need a project admin. List first, then delete (HTTP 204):
+  `curl -s -H "Authorization: Bearer $SONARQUBE_CLI_TOKEN" "$HOST/api/project_branches/list?project=<key>"`,
+  then `curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $SONARQUBE_CLI_TOKEN"
+  "$HOST/api/project_branches/delete?project=<key>&branch=<name>"`. Ask before deleting (it is
+  destructive), delete only branch names this session created (never master or another ticket's
+  branches), re-list to confirm, and never print the token. PR analyses (`pullRequest=<n>`) are
+  separate entries that the server may drop itself after a merge. Re-check the endpoint if the
+  SonarQube server version has changed since the date above.
 
 **aoe Session Management** (work environment; complements Multi-Agent Dispatch Communication in
 `standards.md`):
