@@ -160,8 +160,8 @@ Set expectations for when the implementing session should stop and ask rather th
    - **Before creating**, check whether `~/.claude/handoff/active/<task-id>-<slug>.md` already
      exists. If it does and its frontmatter has a `dispatch:` block, a session may already be
      live-dispatched for this task — do not silently overwrite it (a routine re-run, e.g. after a
-     spec correction, would otherwise orphan that running session: its color never gets cleared at
-     archive, and step 4 would re-enter with no memory of the earlier dispatch). Tell the user a
+     spec correction, would otherwise orphan that running session: step 4 would re-enter with no
+     memory of the earlier dispatch). Tell the user a
      `dispatch:` block already exists (name the `aoe-session-id`/`aoe-session-title`) and ask
      whether to (i) preserve it — regenerate the rest of the document but carry the existing
      `dispatch:` block over unchanged, (ii) replace it — proceed normally, but only after
@@ -242,14 +242,6 @@ Set expectations for when the implementing session should stop and ask rather th
      record regardless; it remains correct and complete even if the live nudge never arrives. No
      `orchestrator-address` field present → this channel isn't available for this task; the
      progress doc and any `aoe send` nudges above are your only channels.
-
-     If you can successfully run `aoe session current`, mirror your progress doc's `**Status**`
-     field into your own aoe session color as it changes:
-     `aoe session color $(aoe session current -q) amber` while In Progress, `red` the moment you
-     add a `### Blockers` entry, `green` once Status is Complete. If a blocker gets resolved and
-     Status returns to In Progress, set the color back to `amber` too — don't leave it `red`
-     after the blocker that caused it is gone. If that command fails (you're not aoe-managed),
-     skip it — this is a nice-to-have, not a requirement.
      ```
    - **If any `key-files` are SKILL.md files**, include a **SKILL.md Writing Disciplines** section
      in the generated handoff document, placed after the numbered context sections (1-5 above)
@@ -514,7 +506,7 @@ Set expectations for when the implementing session should stop and ask rather th
      session to stay traceable.
    - Do this regardless of what happens next: (h)'s readiness-poll timeout, and (i)'s kickoff
      message being skipped as a result, must NOT skip this step. A session that exists but never
-     got a kickoff message is still a real, running (and possibly aoe-colored) session — it needs
+     got a kickoff message is still a real, running session — it needs
      to stay traceable from the handoff document, not become orphaned.
    - `launched-path` is the session's actual working directory, not simply the `<path>` argument
      handed to `aoe add` — those differ in the worktree case, since aoe creates and launches in a
@@ -822,20 +814,6 @@ mkdir -p ~/.claude/handoff/archive
 mv ~/.claude/handoff/active/${SLUG}.md ~/.claude/handoff/archive/
 mv -f ~/.claude/handoff/active/${SLUG}-PROGRESS.md ~/.claude/handoff/archive/ 2>/dev/null || true
 ```
-
-If the archived handoff's frontmatter has a `dispatch:` block (i.e., it was live-dispatched — see
-How It Works step 4), also clear that session's color so it stops showing as active in aoe's
-dashboard: `aoe session color <aoe-session-id> none`. Best-effort — wrap it so a failure (e.g.,
-the session was already removed) doesn't block the archive itself, but don't swallow the reason
-silently either — a bare `|| true` discards a wrong/truncated id, a profile mismatch, aoe being
-uninstalled, and a version change all identically, with no way to tell which happened later:
-```bash
-err_file="/tmp/aoe-color-clear-<aoe-session-id>-$$.log"   # namespaced by session id + PID, not a shared generic name
-aoe session color <aoe-session-id> none 2>"$err_file" || \
-  echo "warning: couldn't clear color for session <aoe-session-id>: $(cat "$err_file")"
-rm -f "$err_file"
-```
-No `dispatch:` block → nothing to clear, skip this.
 
 **When NOT to archive**:
 - Implementation is still in progress (progress document shows incomplete items)
