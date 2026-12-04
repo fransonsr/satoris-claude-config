@@ -296,6 +296,6 @@ substitute for updating the progress doc, which remains what actually gets read.
 Full detail — the two files' exact contents and update policies, the orchestrator/implementer
 responsibility split, precisely when the handoff itself may be updated (including the `dispatch:`
 frontmatter carve-out), blockers-vs-observations conventions, and the archive lifecycle
-(`active/` → `archive/`, including clearing a live-dispatched session's aoe color on archive) —
+(`active/` → `archive/`) —
 lives in `SKILL.md`'s "Inter-Agent Communication Pattern" section, not duplicated here.
 
