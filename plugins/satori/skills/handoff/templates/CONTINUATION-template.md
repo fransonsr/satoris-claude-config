@@ -169,6 +169,34 @@ Example:}
 
 ---
 
+## Standing Preferences from the User (this effort)
+
+{Rules the user stated that bind later turns of this effort. State, not methodology: a list
+to fill in. Example:}
+
+- Run the full test suite before every commit.
+- Use a local read-only agent for quick checks.
+- Merge only on an explicit instruction from the user.
+
+*(or: none yet)*
+
+---
+
+## Authorizations: Given and Pending
+
+{Which outward actions the user has authorized, with date and the session that performs each,
+and which still wait for a go. A go given in this session does not authorize a peer session.
+Example:}
+
+| Action | Status | Authorized (date, by whom) | Performed by |
+|---|---|---|---|
+| Post reply on PR #12 | Given | 2026-12-07, user, in this session | This session |
+| Mark PR #12 ready | Pending | Waits for an explicit go | Peer session `task-4.16.2` |
+
+*(or: none yet)*
+
+---
+
 ## Dead Ends (Do NOT Retry)
 
 {Approaches tried and rejected, with reasons. The anti-retry lock.
@@ -186,6 +214,32 @@ conclusion. Example:}
 - Rejected: Not a documented Claude Code plugin feature
 - Alternative taken: `hooks.json` is declarative documentation; `install.sh` wires
   the actual hook entry into `~/.claude/settings.json`
+
+*(or: none yet)*
+
+---
+
+## What Worked (Repeat These)
+
+{Patterns that paid off, to balance Dead Ends. Record successes, not only difficulties.
+Example:}
+
+- Pinned-head merges: they refuse when the head moved, which is the safe outcome.
+- Verifying a peer's report through the API before relaying it.
+- Files as the channel between sessions.
+
+*(or: none yet)*
+
+---
+
+## Public Commitments (Check at Every Checkpoint)
+
+{Promises made in tickets, PRs, comments or messages that still need closing. Re-check each
+against current reality every time you write this doc, and record the result. Example:}
+
+| Where | Commitment | State at this checkpoint |
+|---|---|---|
+| PR #12 reply | "Raising a separate story (no ticket id yet)" | Ticket now exists (PROJ-123); name it in the PR |
 
 *(or: none yet)*
 

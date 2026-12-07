@@ -37,6 +37,7 @@ summarized away). Works for any long or complex session.
 - **Single file**: `~/.claude/handoff/continue/<slug>-CONTINUATION.md` — overwritten on each checkpoint, not archived
 - **PROGRESS docs linked, not duplicated**: delegated handoff sessions' findings live in their PROGRESS docs; the continuation records verified paths + orchestrator-side status only
 - **Quality gate**: no continuation doc written until all critical items pass (verified paths, executable next action, no invented references)
+- **Commitments, preferences, authorizations, what worked**: public commitments are re-checked at every checkpoint; the user's standing preferences, the authorizations given and pending, and the patterns that worked are recorded alongside dead ends
 
 ### Resume command
 
@@ -200,7 +201,9 @@ section, not duplicated here, so this summary can't drift out of sync with it ag
    block), a standard `## Before You Start` section, and the numbered context sections below.
 3. **Quality Gate** — critical items must pass before the file is written (verified paths,
    no placeholders, explicit unknowns, scope boundaries, decision authority, pause-and-ask
-   conditions).
+   conditions, plus a reach check and an end-to-end criterion for behaviour changes). An
+   orchestrator that has not read the code writes a spec-level handoff: outcomes and unknowns
+   rather than unverified file:line (see `SKILL.md`, "Spec-Level Handoffs").
 4. **Live Dispatch (Optional)** — if the `aoe` CLI is present, optionally launches a real,
    separately-running `claude` sub-session and dispatches the handoff to it directly, instead of
    leaving that to a human. Always asked, never silently defaulted either way; see `SKILL.md`
@@ -296,6 +299,8 @@ substitute for updating the progress doc, which remains what actually gets read.
 Full detail — the two files' exact contents and update policies, the orchestrator/implementer
 responsibility split, precisely when the handoff itself may be updated (including the `dispatch:`
 frontmatter carve-out), blockers-vs-observations conventions, and the archive lifecycle
-(`active/` → `archive/`) —
+(`active/` → `archive/`) — plus the questions channel (implementer's "Questions for the
+orchestrator", orchestrator's "Orchestrator Replies"), why authorization does not cross sessions,
+and how the orchestrator verifies delegate reports —
 lives in `SKILL.md`'s "Inter-Agent Communication Pattern" section, not duplicated here.
 

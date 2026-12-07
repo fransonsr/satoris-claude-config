@@ -148,6 +148,17 @@ paths exist before writing.
    - Direct subagent calls made this session and their distilled findings
    - Key decisions made and pivots taken (with the *why*)
    - Approaches that failed — dead ends — and why they were rejected
+   - What worked — patterns worth repeating, so successes are recorded as well as difficulties
+   - **Public commitments** still open: promises made in tickets, PRs, comments or messages
+     ("I am raising a separate story") that need closing. Re-check each against current reality
+     at every checkpoint (it may already be done, or its ticket may now exist) and record the
+     result, not the stale promise
+   - **Standing preferences from the user** for this effort: rules the user stated that bind
+     later turns. Effort-scoped only; a preference meant to outlive the effort belongs in
+     memory, not in this doc
+   - **Authorizations**: which outward actions the user authorized (what, when, and which
+     session performs it) and which still wait for a go. A go given in this session does not
+     authorize a peer session's action
    - Open questions or blockers awaiting the user
    - The exact, verbatim next action
 
@@ -192,6 +203,9 @@ paths exist before writing.
       (or explicitly "none — TaskList confirmed empty")
 - [ ] **In-Conversation Findings populated** — or explicitly "none yet" (not omitted)
 - [ ] **Dead Ends populated** — or explicitly "none yet" (not omitted)
+- [ ] **What Worked, Public Commitments, Standing Preferences and Authorizations populated** —
+      each, or explicitly "none yet" (not omitted); every Public Commitment re-checked against
+      its current state at this checkpoint
 - [ ] **Active handoff paths verified** — for each `active-handoffs` entry:
       `handoff:` path exists on disk; `progress:` path exists on disk (or explicit
       "none yet" if the implementing session hasn't created it)
@@ -273,6 +287,9 @@ The gap between compaction and `continue`:
 |---|---|---|
 | Decisions & pivots | Summarized (lossy) | Preserved verbatim |
 | Dead ends | May be lost | Explicit anti-retry record |
+| What worked | Rarely kept | Explicit record of patterns to repeat |
+| Public commitments | Lost | Open promises re-checked each checkpoint |
+| Standing preferences, authorizations | Summarized away | Listed explicitly, with date and session |
 | Direct agent findings | Summarized | Distilled by you |
 | Next action | Inferred from summary | Written exactly |
 | PROGRESS doc references | Lost | Verified paths preserved |
@@ -289,6 +306,8 @@ A good continuation document enables a fresh session to:
 - ✅ Resume immediately without orientation questions
 - ✅ Not re-derive already-established facts
 - ✅ Not retry approaches already rejected
+- ✅ Know what was promised publicly, what the user said binds later turns, and which outward
+  actions are authorized (and by whom) versus waiting for a go
 - ✅ Know the exact state of all delegated handoffs (via verified PROGRESS paths)
 - ✅ Recreate or continue all TaskTool tasks without loss
 - ✅ Execute the verbatim next action without interpretation
