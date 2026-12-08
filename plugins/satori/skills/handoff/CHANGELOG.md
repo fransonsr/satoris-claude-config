@@ -5,6 +5,46 @@ All notable changes to the Handoff plugin will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.9.0] - 2026-12-07
+
+### Added
+
+Lessons from a long multi-session orchestration, where the orchestrator wrote change lists for code
+it had not read, a coverage gap surfaced only when a delegate asked where the code ran, one peer's
+action was denied by its own permission settings after the user had said go elsewhere, and a merge
+was attempted with a SHA typed from a prefix.
+
+- **`handoff` triggers on the situation, not the word** — the `description:` now also fires when
+  about to write under `~/.claude/handoff/active/`, create an aoe sub-session, or dispatch work to
+  another session. Skills are chosen from their description (there is no keyword hook), and a
+  handoff had been written by hand instead of through the skill
+- **Spec-Level Handoffs** (new subsection under "What This Skill Does") — an orchestrator that has
+  not read the code writes goal, constraints, cited facts, unknowns and observable acceptance
+  criteria. "What to Change (file:line)" is required only for lines the orchestrator verified;
+  otherwise an outcome plus an Explicit Unknown. The Quality Gate's path and scope items now say
+  so, resolving the apparent conflict (the gate already rejected unverified references; it now says
+  where the unverified part goes)
+- **Reach check** (under Explicit Unknowns, Quality Gate, and a new PROGRESS template section) — for
+  any change that adds behaviour or coverage, the implementer establishes before coding who calls
+  the code and in which process or deployable it runs, recorded as VERIFIED, INFERRED or UNKNOWN
+- **End-to-end acceptance criterion** (section 5 and Quality Gate) — at least one observable
+  criterion in the environment where the behaviour is seen, owned and checked by the orchestrator
+- **Questions for the orchestrator** and **Orchestrator Replies** (PROGRESS template, "When to Pause
+  and Ask", Responsibility Model, and the `## Before You Start` text copied into every handoff) —
+  question, what was checked, recommended answer, what it blocks; answered in the same file.
+  Reconciled with Blockers rather than duplicating them: Blockers stay the hard stops the
+  orchestrator scans first, and a blocking question is listed there by number
+- **Authorization Does Not Cross Sessions** (Inter-Agent Communication Pattern) — a go given to the
+  orchestrator does not authorize a peer's action; name the session for each outward action; a
+  denied peer stops and reports
+- **Orchestrator Verification** (Handoff Lifecycle) — verify delegate reports through the API or
+  artifact; read a SHA, never type it, and pin merges with `--match-head-commit`
+- **`continue`** — four checkpoint sections, in `SKILL.md` and `CONTINUATION-template.md`: Public
+  Commitments (re-checked every checkpoint), Standing Preferences from the user, Authorizations
+  given and pending, and What Worked (so successes are recorded, not only dead ends). Each is
+  required by the Quality Gate, with "none yet" allowed. (`continue` has no changelog of its own;
+  its changes are recorded here, as in 2.6.0)
+
 ## [2.8.1] - 2026-12-04
 
 ### Removed

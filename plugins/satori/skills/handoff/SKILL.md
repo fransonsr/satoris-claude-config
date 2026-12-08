@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Create comprehensive handoff documents for tasks to be implemented in a fresh Claude Code session. Includes verified context, explicit unknowns, scope boundaries, and acceptance criteria.
+description: "Create comprehensive handoff documents for tasks to be implemented in a fresh Claude Code session. Includes verified context, explicit unknowns, scope boundaries, and acceptance criteria. Also use whenever you are about to write a document under ~/.claude/handoff/active/, create an aoe sub-session, or dispatch work to another session, even if the user does not say 'handoff'. Do not hand-write the document."
 argument-hint: <task-id> <brief-description>
 ---
 
@@ -25,6 +25,33 @@ Creates a surgical, production-ready handoff document with the sections below �
 can launch the implementing session itself and dispatch the handoff to it directly rather than
 leaving that to a human (see "How It Works" step 4, Live Dispatch). Content:
 
+### Spec-Level Handoffs (when you have not read the code)
+
+An orchestrator that has not read the code writes a **spec**, not a change list: the goal,
+constraints, verified facts (cited), explicit unknowns, and observable acceptance criteria.
+Method, design and investigation belong to the implementer, who investigates for itself and asks
+(see "Responsibility Model") when it cannot resolve something.
+
+- **"What to Change" with file:line is for lines you have verified yourself.** Where you have
+  not, state the *outcome* wanted ("Outcomes to Change") and put the question of where and how
+  under Explicit Unknowns. Never fill the gap with a guessed path, line, design or command
+  sequence; the Quality Gate rejects unverified references, and an implementer follows a
+  confident guess further than it should.
+- A handoff may mix both: verified lines under "What to Change", the rest as outcomes.
+- If you have read the code and verified everything you cite, write the usual handoff; this
+  subsection changes nothing for it.
+
+**Example**:
+```markdown
+### Outcomes to Change 🎯
+- Deleting a record through the public API must be visible downstream, the same as a delete
+  through the batch path. Where the delete hook runs, and which deployables wire it, is
+  unverified: see Explicit Unknowns.
+
+### Explicit Unknowns ❓
+- Which processes execute the delete path, and does each wire the hook? → reach check (below)
+```
+
 ### 1. Verified Context (NOT Assumptions)
 - ✅ Facts verified with file:line citations or commit hashes
 - ✅ Explicit unknowns listed (what needs discovery)
@@ -42,8 +69,16 @@ leaving that to a human (see "How It Works" step 4, Live Dispatch). Content:
 - Is this code path hit during incremental sync? → Ask team lead
 ```
 
+**Reach check (for any change that adds behaviour or coverage)**: require the implementer to
+establish, *before coding*, who calls the code and in which process or deployable it runs
+(callers, entry points, runtime host), and to record the answer in its progress doc under
+"Reach Check" as VERIFIED, INFERRED or UNKNOWN. If you already know the answer, cite it in
+Known Facts; otherwise list it under Explicit Unknowns. Example: a hook added to a library class
+publishes nothing in a deployable that never wires the hook, and unit tests on the class cannot
+show that.
+
 ### 2. Scope Clarity (Surgical Precision)
-- What to change (file paths + line numbers)
+- What to change (file paths + line numbers you verified; outcomes where you have not: see "Spec-Level Handoffs")
 - What NOT to change (explicit boundaries)
 - Decision authority (what implementer decides vs asks)
 
@@ -60,10 +95,14 @@ leaving that to a human (see "How It Works" step 4, Live Dispatch). Content:
 ### Decision Authority
 **You Decide**: Implementation details, test structure
 **Ask First**: API changes, new dependencies, scope expansion
+**Outward actions**: performed by the orchestrating session, only on the user's explicit go
 ```
 
+Name the session that performs each outward action (the orchestrating session or a named peer);
+see "Authorization Does Not Cross Sessions".
+
 ### 3. Prior Work & Patterns
-- Similar patterns to follow (with file:line references)
+- Similar patterns to follow (with file:line references you verified)
 - Anti-patterns to AVOID (with reasons)
 - Related PRs (successful and failed attempts)
 
@@ -95,6 +134,7 @@ leaving that to a human (see "How It Works" step 4, Live Dispatch). Content:
 
 ### 5. Testable Acceptance Criteria
 - Specific test names that must pass
+- At least one end-to-end, observable criterion, owned by the orchestrator
 - Manual verification steps
 - Quality gates (Sonar, Copilot)
 
@@ -105,7 +145,16 @@ leaving that to a human (see "How It Works" step 4, Live Dispatch). Content:
 - [ ] All existing tests still pass (481/481)
 - [ ] SonarQube: No new BLOCKER/CRITICAL issues
 - [ ] Manual verification: Run against `/test-data/sample-data.json`
+- [ ] End-to-end (orchestrator-verified): a delete through the public API in the dev environment
+      produces a row in the downstream dataset
 ```
+
+Include **at least one end-to-end, observable criterion**, checked in the environment where the
+behaviour is seen, not only unit tests. The orchestrator owns it, checks it itself (see
+"Orchestrator Verification") and ticks it in the progress checklist; if it cannot reach that
+environment, it asks the user to check rather than ticking it. A change with no runtime-observable behaviour (documentation, a
+pure refactor) says so explicitly and names the observable artifact instead (for example a
+rendered page or a passing build).
 
 ### 6. Complexity Signal
 
@@ -145,6 +194,10 @@ Set expectations for when the implementing session should stop and ask rather th
 - Legacy `LegacyFilter` behavior differs from documented expectation
 - Scope expansion required beyond `PersonaFilter.java`
 ```
+
+The implementer asks by writing the question into its progress doc under "Questions for the
+orchestrator" (see "Responsibility Model"). Questions the implementer can investigate itself are
+not pause-and-ask conditions; do not list them.
 
 ## How It Works
 
@@ -200,7 +253,9 @@ Set expectations for when the implementing session should stop and ask rather th
      relative structure but differ in absolute path); `verified-from` is what makes those
      relative paths resolvable at all — without it, nothing downstream (including step 4(b)) has
      an anchor to compute a repo root from. Populate this for every handoff, not only ones that
-     reach step 4.
+     reach step 4. A spec-level handoff lists in `key-files` only paths it verified,
+     and always at least one file of the target repo (for example its README or build file):
+     step 4(b) resolves the launch path from `key-files`, so an empty list has no path through it.
    - Follows comprehensive template for prose sections
    - Includes verified context with citations
    - Lists explicit unknowns for implementer to discover
@@ -228,12 +283,26 @@ Set expectations for when the implementing session should stop and ask rather th
      only, never a substitute for updating the progress doc itself; the file is what actually
      gets read.
 
+     When you cannot resolve something yourself after investigating, write it under
+     "Questions for the orchestrator" in your progress doc: the question, what you already
+     checked, your recommended answer, and what it blocks. The orchestrator answers under
+     "Orchestrator Replies" in the same file, so re-read that section whenever you are nudged and
+     before starting each task or phase. Anything you can find out by reading code or running a command
+     is yours to investigate, not to ask.
+
+     Authorization does not cross sessions: this session has its own permission settings, and a
+     "go" the user gave the orchestrator does not authorize your outward actions (posting a
+     comment, resolving a thread, merging, marking ready, or any other write to a shared system).
+     The handoff's Decision Authority names who performs each. If an action falls to you and is
+     denied, or you have no go in this session, stop and report it under Blockers; do not route
+     around it.
+
      If this handoff's frontmatter `dispatch:` block includes an `orchestrator-address` field,
      you may also **proactively** notify the orchestrating session yourself, rather than only
      writing to the progress file and waiting for it to be checked: use the `SendMessage` tool
      (`to: "<orchestrator-address>"`) with a short pointer only — "PROGRESS.md updated, please
-     review", "task complete, see PROGRESS.md", "blocked, see Blockers section" — whenever
-     something needs its attention. Never put substantive content in the message itself; the
+     review", "task complete, see PROGRESS.md", "blocked, see Blockers section", "question for
+     you, see Questions" — whenever something needs its attention. Never put substantive content in the message itself; the
      progress doc remains where the actual content lives. **Caveat, and don't let it block you**:
      this address is only valid for as long as the orchestrating session's current identity
      persists — it can change across the orchestrator's own context compaction/resume. If a
@@ -243,7 +312,7 @@ Set expectations for when the implementing session should stop and ask rather th
      `orchestrator-address` field present → this channel isn't available for this task; the
      progress doc and any `aoe send` nudges above are your only channels.
      ```
-   - **If any `key-files` are SKILL.md files**, include a **SKILL.md Writing Disciplines** section
+   - **If any `key-files` are SKILL.md files, or the handoff asks for a SKILL.md to be edited**, include a **SKILL.md Writing Disciplines** section
      in the generated handoff document, placed after the numbered context sections (1-5 above)
      and before Complexity Signal (6). This delegates the pre-write disciplines to the
      implementing session — the orchestration session does NOT execute them. Use this template:
@@ -284,22 +353,31 @@ Set expectations for when the implementing session should stop and ask rather th
    a reader who isn't executing this step by step):
 
    **Critical (MUST pass)**:
-   - [ ] All file paths in `key-files` and "What to Change" verified to exist
+   - [ ] All file paths in `key-files` and "What to Change" verified to exist. A spec-level
+         handoff states only paths and lines it verified; everything else is an outcome under
+         "Outcomes to Change" or a question under Explicit Unknowns (see "Spec-Level Handoffs")
    - [ ] `verified-from` records the exact absolute cwd the `key-files` check above ran from
    - [ ] All line number references checked for accuracy (read the file, confirm lines)
    - [ ] No "TODO", "fill this in", or placeholder sections remain
    - [ ] No invented commit hashes or unverified references
    - [ ] Explicit unknowns listed — if a fact could not be verified, it is in "Explicit Unknowns"
-   - [ ] Scope boundaries present (what to change AND what NOT to change)
-   - [ ] Decision authority explicit (what implementer decides vs asks)
+   - [ ] Scope boundaries present (what to change, or the outcomes wanted, AND what NOT to change)
+   - [ ] Decision authority explicit (what implementer decides vs asks), and a named session
+         for each outward action (if the task has any)
    - [ ] Pause-and-ask conditions explicit
-   - [ ] If any `key-files` are SKILL.md files: SKILL.md Writing Disciplines section is present
+   - [ ] If the change adds behaviour or coverage: the reach check is cited in Known Facts or
+         listed under Explicit Unknowns for the implementer
+   - [ ] If any `key-files` are SKILL.md files, or the handoff asks for one to be edited: SKILL.md
+         Writing Disciplines section is present
 
    **Essential (REQUIRED)**:
    - [ ] YAML frontmatter complete and all paths verified
    - [ ] Prior work referenced with file:line citations
    - [ ] Complexity signal present with specific indicators (not "MEDIUM" alone)
    - [ ] Acceptance criteria are checkable (not "tests pass" — specific test names or commands)
+   - [ ] At least one end-to-end, observable criterion that the orchestrator owns (or an explicit
+         statement that the change has no runtime-observable behaviour, plus the observable
+         artifact that stands in)
 
    If any Critical item fails: fix the handoff before writing. Do not write a
    handoff with known gaps and leave them as TODOs.
@@ -616,13 +694,15 @@ Every handoff document must have:
 - [ ] **Explicit unknowns** listed (what needs discovery)
 - [ ] **Scope boundaries** clear (what to change + what NOT to change)
 - [ ] **Decision authority** explicit (what implementer decides vs asks)
-- [ ] **Acceptance criteria testable** (specific test names, checklists)
+- [ ] **Acceptance criteria testable** (specific test names, checklists), including an end-to-end
+      observable criterion the orchestrator owns
 
 ### Essential Content (REQUIRED)
 - [ ] Prior work referenced (similar patterns + anti-patterns)
 - [ ] Known gotchas documented (edge cases, constraints)
 - [ ] Complexity signal present (specific indicators, not "LOW/MEDIUM/HIGH" alone)
 - [ ] Pause-and-ask conditions explicit
+- [ ] Reach check assigned or cited, for changes that add behaviour or coverage
 
 ### Self-Contained Verification
 - [ ] Implementer can start without reading conversation history
@@ -675,7 +755,8 @@ This skill implements the **Handoff + Progress** pattern for inter-agent communi
 **Implementation Progress (Mutable)**:
 - Location: `~/.claude/handoff/active/{task-slug}-PROGRESS.md`
 - Purpose: Track implementation evolution, decisions, blockers, and feedback to the orchestrating session
-- Content: Architectural decisions, progress checklist, blockers, questions
+- Content: Architectural decisions, reach check, progress checklist, blockers, questions
+  (with the orchestrator's replies)
 - Update policy: Implementing agent updates frequently — this is the primary communication
   channel back to the orchestrator (see "aoe as a Backup/Live Communication Channel" below for
   the optional secondary one)
@@ -716,12 +797,33 @@ message directly into the live session's terminal.
   been captured in step 4(g). Missing one doesn't block the other — the two are independently
   resolved metadata fields.
 
+### Authorization Does Not Cross Sessions
+
+Each session has its own permission settings. A user's "go" given to the orchestrator does not
+authorize an action in a peer session: the peer's own permission check still applies, and it may
+deny what the orchestrator was told to allow.
+
+An **outward action** is posting a comment, resolving a thread, merging, marking ready, or any
+other write to a shared system.
+
+- **Name the session** that performs each outward action in the handoff's Decision Authority.
+- **Peer denied, or no go in its own session**: it stops, writes the action under Blockers, and
+  does not try another route to the same effect. It never acts on the orchestrator's go.
+- **Resolution**: the user approves in that peer session, or tells the orchestrator in so many
+  words to perform the action itself, which then does it from its own session and records it
+  under Orchestrator Replies, which is how the blocked peer learns it may resume.
+
 ### Responsibility Model
 
 **Orchestrating Agent (this skill)**:
 - Creates handoff document with complete specification
 - Does NOT create progress document (implementing agent creates it)
-- Reviews progress document to answer questions
+- Reads the progress document's "Blockers" and "Questions for the orchestrator" on every check,
+  and answers under "Orchestrator Replies" in the same file (the one section it writes there)
+- Does not pre-answer questions the implementer can investigate itself; the handoff states the
+  goal and constraints (a handoff with unverified detail is a spec-level one), and the implementer
+  owns method, design and investigation. If one is
+  asked anyway, the reply says where to look ("investigate: ...") instead of answering it
 - Updates handoff only on fundamental changes
 
 **Implementing Agent (reads handoff)**:
@@ -734,7 +836,8 @@ message directly into the live session's terminal.
   handoff's frontmatter when present — a terse pointer only ("task complete, see PROGRESS.md",
   "blocked, see Blockers section"), never a substitute for the progress document and never
   carrying substantive content itself (see "aoe as a Backup/Live Communication Channel" above)
-- Records decisions, progress, blockers, questions in progress document (NOT in memory)
+- Records decisions, reach check, progress, blockers, questions in progress document (NOT in
+  memory); each question carries what was checked, a recommended answer and what it blocks
 - May request handoff updates for fundamental changes
 - **Does NOT archive** — leave both files in `active/` when done; the orchestrating session archives after verifying
 
@@ -777,10 +880,17 @@ metadata field, not a fundamental architecture change, so it doesn't need the ba
 - Encountering a blocker
 - Discovering ambiguity in spec
 
-**Distinguish blockers from observations**: Use `### Blockers` for items requiring
-orchestrator reply before work continues. Use `### Observations` for corrections,
-surprises, or lessons that don't block progress. The orchestrating session will scan
-`### Blockers` first.
+**Distinguish blockers, questions and observations**: Use `### Blockers` for hard stops
+(work cannot continue until the orchestrator replies or acts, for example a denied action). Use
+`### Questions for the orchestrator` for anything that needs the orchestrator's judgment: the
+question, what you checked, your recommended answer, and what it blocks. A question you cannot
+proceed without is also listed under Blockers by its number (Q1, Q2, ...), so the one rule
+"orchestrator scans `### Blockers` first" still holds; a question that blocks nothing carries
+"Blocked on: nothing, proceeding on the recommended answer". Use `### Observations` for
+corrections, surprises, or lessons that don't block progress. A question asks for a reply or a
+decision; an observation needs neither. The orchestrator answers each question, and acts on each
+other blocker, under `## Orchestrator Replies` in the same file, citing the question number or
+naming the blocker; the implementer then marks the Blockers entry resolved.
 
 ### Benefits
 
@@ -806,6 +916,13 @@ Handoff documents are **task-scoped** — they live in `active/` while a task is
 ~/.claude/handoff/active/<task-id>-<slug>-PROGRESS.md  (created by implementing agent)
 ```
 
+**Orchestrator Verification**: verify every delegate report through the API or the artifact
+itself before relaying it or acting on it (read the PR, the dataset, the file, not the report).
+Never type a commit SHA from memory or from a shortened prefix: read it from the API and pin the
+merge to it (`gh pr merge --match-head-commit <sha>`). A merge is an outward action and needs the user's go; a refused merge because the head moved is
+the safe outcome. This is how the orchestrator checks the end-to-end acceptance criterion it
+owns.
+
 **When to archive**: Once the orchestrating session confirms the result is complete and accurate (all acceptance criteria met, output verified), move both files to `archive/`:
 
 ```bash
@@ -822,7 +939,7 @@ mv -f ~/.claude/handoff/active/${SLUG}-PROGRESS.md ~/.claude/handoff/archive/ 2>
 
 **Verification before archiving**: Read the PROGRESS document and confirm:
 - [ ] All acceptance criteria checklist items are checked
-- [ ] No open blockers or questions remain
+- [ ] No open blockers or unanswered questions remain
 - [ ] The orchestrating session has verified the output (not just taken the implementing agent's word)
 
 > **Why archive rather than delete?** Completed handoff docs preserve the *why* behind design decisions, anti-patterns to avoid on re-entry, and scope constraints that aren't obvious from the code. Archiving keeps `active/` small and scannable while retaining the audit trail.
