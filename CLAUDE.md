@@ -406,6 +406,35 @@ The `scip:symbol-navigation` skill backing these commands also auto-activates on
 navigation questions ("where is this defined", "find every reference to this") — the commands
 above are for explicit control over the index lifecycle.
 
+**Standing authorization, every repository (stated by the user on 2026-12-17): if `scip-java` cannot
+index a Maven repo as the POMs stand, add a Maven profile to that repo's POM to make it indexable.**
+No further ask is needed, but keep it to a profile: touch nothing else in the POM, say so in the
+commit/PR text, and never change what an ordinary build does. Do not give up on scip and fall back to
+grep before trying this. The known causes, found on `java-stack-incubator` (2026-12-17):
+- `scip-java` runs `mvn -Dmaven.compiler.executable=<wrapper javac> -Dmaven.compiler.fork=true clean verify`.
+  A `<fork>false</fork>` in a POM (the NullAway/Error Prone setup needs it) beats that `-D`, so those
+  modules compile in-process, the wrapper never runs, and no index comes out. `scip-java` still exits 0 and
+  writes no `index.scip`; the skill's silent-failure check is what reports it. In the Maven log, a module
+  that was indexed says `[forked ...]` on its "Compiling N source files" line.
+- The wrapper writes to `<repo root>/target/scip-targetroot`. If the root module's `clean` runs after the
+  other modules (it does when the root is a build-only module last in the reactor), it deletes that output.
+  `scip-java index --targetroot=<dir outside the tree>` avoids it.
+- Shape of the profile: activate it from the environment `scip-java` sets (`env.SCIP_TARGETROOT`), so a
+  normal build never sees it; set `fork` true and drop the Error Prone/NullAway `-Xplugin` args for that
+  profile only. Beware that activating any profile deactivates an `activeByDefault` profile in the **same**
+  POM (module list and all), so the scip profile must carry what the deactivated one supplied, or live in
+  a POM that has no `activeByDefault` profile.
+- The profile must also **fail loudly outside a real indexing run** (Copilot's review of the first version,
+  2026-12-17: a leftover `SCIP_TARGETROOT` in a shell or IDE silently turned off Error Prone, NullAway and the
+  enforcer rules). `scip-java` takes no extra flags, so opt-in is impossible; add `maven-enforcer-plugin`
+  `requireProperty` rules in the profile requiring what `scip-java` always puts on the Maven command line:
+  `maven.compiler.executable` matching `.*/bin/javac` and `maven.compiler.fork` matching `true`. **Do not
+  key on the wrapper directory's name** (`scip-java`): with `--temporary-directory` the wrapper is
+  `<dir>/bin/javac`, and a rule on the name rejected a real run (found by review, 2026-12-17). Test: the
+  default `scip-java index` and `scip-java index --temporary-directory=<dir>` both pass and write an index;
+  a stray variable, alone or with only one of the two properties, fails with the message; a normal
+  `verify` is unchanged.
+
 Full details, known constraints, and troubleshooting: the plugin's own SKILL.md and README
 (`cc-plugins` marketplace).
 
